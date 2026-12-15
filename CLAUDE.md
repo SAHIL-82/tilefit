@@ -136,8 +136,13 @@ tilefit/
   THIRD_PARTY_NOTICES.md
 ```
 
-## 5. Phase Pass Checks (P0–P5)
+## 5. Build Plan & Pass Checks
 
-TODO: The P0–P5 pass checks were not included in the P0 prompt text. Paste them here verbatim before starting P1. Do not invent them.
+- **P0 (15–17 Dec):** Accounts, AWS CLI, skill install and proof, repo with `CLAUDE.md`, Rules tab -> **Pass check:** The `aws-amplify` skill shows in Claude Code and proof is saved.
+- **P1 (18–21 Dec):** NKI in Docker, kernel, tests, timing -> **Pass check:** All 20 settings match NumPy, or a smaller checked size is noted.
+- **P2 (22–28 Dec):** `estimate.ts` with tests, sliders, verdict, memory map, timeline, first deploy -> **Pass check:** The live link shows the exact 20-row table values.
+- **P3 (29 Dec – 4 Jan):** Grid, comparison, share link, hints, Lambda, `/api/check` -> **Pass check:** "Run on AWS simulator" works on the live site.
+- **P4 (5–11 Jan):** Error states, phone layout, README, cost check, classmate testing -> **Pass check:** Three people fix the slow setting without help.
+- **P5 (12–14 Jan):** Demo video, article, submit -> **Pass check:** Every link opens in a private window.
 
-P0 (known from the P0 goal): the `aws-amplify` skill is confirmed and proof recorded in `docs/agent-toolkit-proof/02-claude-code-skill-check.md`; `CLAUDE.md`, `README.md`, `.gitignore`, `THIRD_PARTY_NOTICES.md` exist; no `src/`, `lambda/` or `amplify.jsonc`; `aws amplifygen3 create` not run; committed and pushed to `origin main`.
+If behind schedule, drop Bedrock and challenge mode first, then the comparison view. Keep the sliders, memory map, and simulator check.
