@@ -1,0 +1,4 @@
+--extra-index-url https://pip.repos.neuron.amazonaws.com
+nki==0.8.0
+numpy
+ml_dtypes
