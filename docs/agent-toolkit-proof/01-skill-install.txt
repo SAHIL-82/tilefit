@@ -1,0 +1,2 @@
+  aws-amplify is already installed (v3) at /Users/sahil/.agents/skills/aws-amplify. Run "aws agent-toolkit update-skill --skill-name aws-amplify" to update, or remove it first to reinstall.
+  aws-amplify is already installed (v3) at /Users/sahil/.claude/skills/aws-amplify. Run "aws agent-toolkit update-skill --skill-name aws-amplify" to update, or remove it first to reinstall.
