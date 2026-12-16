@@ -1,0 +1,39 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: TileFit simulator check. Runs nki.simulate on CPU, not on Trainium hardware.
+
+Parameters:
+  RunnerSharedSecret:
+    Type: String
+    NoEcho: true
+    MinLength: 32
+    Description: >-
+      Secret the web app sends in the x-runner-secret header. Never commit it.
+
+Resources:
+  SimulatorFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      Architectures:
+        - x86_64
+      MemorySize: 3008
+      Timeout: 120
+      # The URL is public; handler.py rejects calls without the shared secret.
+      FunctionUrlConfig:
+        AuthType: NONE
+      Environment:
+        Variables:
+          NEURON_PLATFORM_TARGET_OVERRIDE: trn2
+          NEURON_LOGICAL_NC_CONFIG: "1"
+          NKI_PRECISE_FP: "1"
+          RUNNER_SHARED_SECRET: !Ref RunnerSharedSecret
+    Metadata:
+      Dockerfile: Dockerfile
+      DockerContext: .
+      DockerTag: tilefit-sim
+
+Outputs:
+  SimulatorUrl:
+    Description: Set this as NKI_RUNNER_URL in the web app.
+    Value: !GetAtt SimulatorFunctionUrl.FunctionUrl

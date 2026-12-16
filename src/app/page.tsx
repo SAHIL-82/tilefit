@@ -1,40 +1,98 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useState, useSyncExternalStore } from "react";
 
+import { Compare } from "@/components/Compare";
 import { Controls } from "@/components/Controls";
+import { Grid, VERDICT_STYLE } from "@/components/Grid";
+import { Hints } from "@/components/Hints";
 import { MemoryMap } from "@/components/MemoryMap";
+import { SimulatorCheck } from "@/components/SimulatorCheck";
 import { Timeline } from "@/components/Timeline";
 import {
+  BM_STOPS,
+  BN_STOPS,
   DEFAULT_SETTING,
   SBUF_LIMIT_KIB,
   estimate,
   formatUs,
-  type Verdict,
+  type BlockM,
+  type BlockN,
 } from "@/lib/estimate";
 
-/** Status colour plus an icon, so colour is never the only signal. */
-const VERDICT_STYLE: Record<
-  Verdict,
-  { icon: string; badge: string; border: string }
-> = {
-  "Does not fit": {
-    icon: "✕",
-    badge: "bg-critical text-white",
-    border: "border-critical",
-  },
-  Tight: { icon: "!", badge: "bg-serious text-page", border: "border-serious" },
-  "Waits for data": {
-    icon: "⧗",
-    badge: "bg-warning text-page",
-    border: "border-warning",
-  },
-  "Compute-bound": {
-    icon: "✓",
-    badge: "bg-good text-page",
-    border: "border-good",
-  },
-};
+// The query string holds the selected setting. The prerendered page has none,
+// so it shows the default and `/` stays static.
+const URL_CHANGE = "tilefit:urlchange";
+
+function subscribe(onChange: () => void) {
+  window.addEventListener("popstate", onChange);
+  window.addEventListener(URL_CHANGE, onChange);
+  return () => {
+    window.removeEventListener("popstate", onChange);
+    window.removeEventListener(URL_CHANGE, onChange);
+  };
+}
+
+const readSearch = () => window.location.search;
+const readServerSearch = () => "";
+
+/** Anything but two allowed values falls back to Balanced. */
+function parseSetting(search: string): { bm: BlockM; bn: BlockN } {
+  const params = new URLSearchParams(search);
+  const bm = BM_STOPS.find((stop) => String(stop) === params.get("bm"));
+  const bn = BN_STOPS.find((stop) => String(stop) === params.get("bn"));
+  return bm && bn ? { bm, bn } : DEFAULT_SETTING;
+}
+
+const sharePath = (bm: BlockM, bn: BlockN) => `?bm=${bm}&bn=${bn}`;
+
+function selectSetting(bm: BlockM, bn: BlockN) {
+  window.history.replaceState(null, "", sharePath(bm, bn));
+  window.dispatchEvent(new Event(URL_CHANGE));
+}
+
+function ShareLink({ bm, bn }: { bm: BlockM; bn: BlockN }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "manual">("idle");
+  const [link, setLink] = useState("");
+
+  async function copy() {
+    const url = `${window.location.origin}/${sharePath(bm, bn)}`;
+    setLink(url);
+    try {
+      await navigator.clipboard.writeText(url);
+      setStatus("copied");
+      setTimeout(() => setStatus("idle"), 2000);
+    } catch {
+      setStatus("manual"); // no clipboard access: show the link to copy
+    }
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <button
+        type="button"
+        onClick={copy}
+        className="cursor-pointer rounded-md border border-line bg-panel px-3 py-2 text-sm font-semibold hover:border-muted"
+      >
+        Copy share link
+      </button>
+      <span role="status" className="text-sm">
+        {status === "copied" && "✓ Link copied"}
+        {status === "manual" && "Copy this link:"}
+      </span>
+      {status === "manual" && (
+        <input
+          readOnly
+          aria-label="Share link"
+          value={link}
+          onFocus={(event) => event.target.select()}
+          className="min-w-0 flex-1 rounded border border-line bg-page px-2 py-1 font-mono text-sm"
+        />
+      )}
+    </div>
+  );
+}
 
 function Metric({
   label,
@@ -62,29 +120,36 @@ function Metric({
 }
 
 export default function Home() {
-  const [setting, setSetting] = useState(DEFAULT_SETTING);
-  const result = estimate(setting.bm, setting.bn);
+  const search = useSyncExternalStore(subscribe, readSearch, readServerSearch);
+  const { bm, bn } = parseSetting(search);
+  const result = estimate(bm, bn);
   const style = VERDICT_STYLE[result.verdict];
 
   return (
     <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:py-12">
       <header>
-        <h1 className="font-mono text-3xl font-bold tracking-tight">TileFit</h1>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h1 className="font-mono text-3xl font-bold tracking-tight">
+            TileFit
+          </h1>
+          <Link href="/how-it-works" className="text-sm underline">
+            How it works
+          </Link>
+        </div>
         <p className="mt-2 text-lg">
           A Trainium kernel can pass AWS&apos;s free simulator and still not fit
           on the chip, or spend most of its time waiting for data.
         </p>
         <p className="mt-2 text-sm text-muted">
-          One fixed matrix multiply, <span className="font-mono">2048 × 2048 × 4096</span>{" "}
-          in BF16 on one Trainium2 core. Change the block size.
+          One fixed matrix multiply,{" "}
+          <span className="font-mono">2048 × 2048 × 4096</span> in BF16 on one
+          Trainium2 core. Change the block size.
         </p>
       </header>
 
-      <Controls
-        bm={setting.bm}
-        bn={setting.bn}
-        onChange={(bm, bn) => setSetting({ bm, bn })}
-      />
+      <Controls bm={bm} bn={bn} onChange={selectSetting} />
+      {/* The key resets the "copied" note when the setting changes. */}
+      <ShareLink key={`${bm}x${bn}`} bm={bm} bn={bn} />
 
       <section
         aria-label="Result"
@@ -102,6 +167,7 @@ export default function Home() {
           </p>
           <p className="text-sm">Best-case estimate, not measured on Trainium</p>
         </div>
+        <Hints bm={bm} bn={bn} result={result} />
       </section>
 
       <dl className="grid gap-4 sm:grid-cols-3">
@@ -135,6 +201,15 @@ export default function Home() {
 
       <MemoryMap result={result} />
       <Timeline result={result} />
+      <SimulatorCheck bm={bm} bn={bn} />
+      <Grid bm={bm} bn={bn} onSelect={selectSetting} />
+      <Compare current={{ bm, bn }} />
+
+      <footer className="pt-2 text-sm text-muted">
+        <Link href="/how-it-works" className="underline">
+          Formulas, assumptions and limits
+        </Link>
+      </footer>
     </main>
   );
 }
