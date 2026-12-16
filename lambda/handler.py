@@ -6,7 +6,6 @@ nki.simulate does not check SBUF capacity, so fits_on_chip and sbuf_kib come
 from TileFit's memory formula (CLAUDE.md), not from the simulator.
 """
 import base64
-import functools
 import hmac
 import json
 import os
@@ -14,28 +13,19 @@ import time
 import traceback
 from importlib.metadata import version
 
-import ml_dtypes
 import nki
 import numpy as np
 
-from kernel import blocked_matmul
+from kernel import K, M, N, blocked_matmul, load_reference
 
-M, K, N = 2048, 2048, 4096
 BMS = (128, 256, 512, 1024, 2048)
 BNS = (512, 1024, 2048, 4096)
 SBUF_LIMIT_KIB = 224
 ATOL, RTOL = 1e-4, 1e-2
 NKI_VERSION = version("nki").split("+")[0]
 
-
-@functools.lru_cache(maxsize=1)
-def reference():
-    """Fixed inputs and their NumPy product, built once per warm instance."""
-    rng = np.random.default_rng(0)
-    lhsT = rng.standard_normal((K, M)).astype(ml_dtypes.bfloat16)
-    rhs = rng.standard_normal((K, N)).astype(ml_dtypes.bfloat16)
-    expected = lhsT.astype(np.float32).T @ rhs.astype(np.float32)
-    return lhsT, rhs, expected
+# Built into the image (see Dockerfile) and loaded once, at cold start.
+LHS_T, RHS, EXPECTED = load_reference()
 
 
 def sbuf_kib(bm, bn):
@@ -45,16 +35,15 @@ def sbuf_kib(bm, bn):
 
 def check(bm, bn):
     """Simulate one setting. Returns every response field except `source`."""
-    lhsT, rhs, expected = reference()
     simulator, matches = "failed", False
     start = time.perf_counter()
     try:
-        out = nki.simulate(blocked_matmul)(lhsT, rhs, B_M=bm, B_N=bn)
+        out = nki.simulate(blocked_matmul)(LHS_T, RHS, B_M=bm, B_N=bn)
         elapsed = time.perf_counter() - start
         got = np.asarray(out).astype(np.float32)
         matches = bool(
-            got.shape == expected.shape
-            and np.allclose(got, expected, atol=ATOL, rtol=RTOL)
+            got.shape == EXPECTED.shape
+            and np.allclose(got, EXPECTED, atol=ATOL, rtol=RTOL)
         )
         simulator = "passed"
     except Exception:  # a simulator failure is a result, not a server error

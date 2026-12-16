@@ -52,17 +52,18 @@ export function Grid({
   onSelect: (bm: BlockM, bn: BlockN) => void;
 }) {
   return (
-    <section className="rounded-lg border border-line bg-panel p-4 sm:p-5">
+    <section className="rounded-lg border border-line bg-panel px-2.5 py-4 sm:p-5">
       <h2 className="text-base font-semibold">All 20 settings</h2>
       <p className="mt-1 text-sm text-muted">
         Memory per partition and estimated time. Select a cell to open it.
       </p>
 
-      <table className="mt-3 w-full table-fixed border-separate border-spacing-1 font-mono">
+      <table className="mt-3 w-full table-fixed border-separate border-spacing-0.5 font-mono sm:border-spacing-1">
         <thead>
           <tr className="text-xs text-muted">
-            <th scope="col" className="w-12 text-left font-normal sm:w-20">
-              B_M ╲ B_N
+            <th scope="col" className="w-10 text-left font-normal sm:w-20">
+              <span className="block">B_M ↓</span>
+              <span className="block">B_N →</span>
             </th>
             {BN_STOPS.map((col) => (
               <th key={col} scope="col" className="font-semibold">
@@ -90,7 +91,7 @@ export function Grid({
                       aria-pressed={selected}
                       aria-label={`B_M ${row}, B_N ${col}: ${cell.verdict}, ${cell.sbufKiB} KiB, ${time}`}
                       onClick={() => onSelect(row, col)}
-                      className={`w-full cursor-pointer rounded-md border py-1.5 text-center text-[10px] leading-tight whitespace-nowrap sm:text-sm ${style.cell} ${
+                      className={`w-full cursor-pointer rounded-md border py-1.5 text-center text-xs leading-tight whitespace-nowrap sm:text-sm ${style.cell} ${
                         selected
                           ? "outline-3 outline-offset-1 outline-ink"
                           : "hover:border-ink"

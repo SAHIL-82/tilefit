@@ -45,3 +45,35 @@ B_M  B_N  checked_size   runtime_s  result
 
 [exited with code 0]
 ```
+
+## P4: NumPy reference precomputed at image build
+
+Run date: 2026-12-16. The Dockerfile now builds the fixed inputs and the float32
+reference once (`kernel.write_reference`, 18.6 s during the build) and
+`handler.py` loads them read-only at cold start.
+
+Method, the same before and after: a fresh container with a read-only filesystem
+and writable `/tmp`, called through a local HTTP-to-Lambda-emulator bridge with
+setting `2048 x 4096`. "Cold" is the first call to the container, "warm" the
+second. Time is the whole HTTP request.
+
+| | Cold call | Warm call | `runtime_ms` (cold / warm) |
+| --- | --- | --- | --- |
+| Before (reference computed on first request) | 51.1 s | 34.0 s | 33.0 / 33.8 s |
+| After (reference loaded from the image) | 36.7 s | 35.8 s | 35.3 / 35.6 s |
+
+- Cold calls are **14.4 s faster**. Nearly all that remains is `nki.simulate`
+  itself; the warm difference is run-to-run variation in the simulator.
+- An earlier P3 cold call through the whole web app (browser, `/api/check`,
+  bridge) took 54.0 s before this change. That full path was not re-timed.
+- Margin for a cold call is now about 18 s under the 55 s limit in `/api/check`
+  and 23 s under Amplify's 60 s cutoff.
+- Loading the arrays takes about 0.5 s. They add 56 MiB (uncompressed) to the image.
+- Checked: saved inputs are bit-identical to a fresh seed-0 build, the reference
+  matches a fresh product within `atol=1e-4, rtol=1e-2`, and a non-root user can
+  read the files. The 13 handler cases (200, 400, 403) pass.
+
+**Not measured:** real Lambda. These runs are x86_64 emulated on Apple Silicon,
+so native Lambda is expected to be faster, but it also has a container-image cold
+start that the local emulator does not show. Time a cold call first after
+`sam deploy`.

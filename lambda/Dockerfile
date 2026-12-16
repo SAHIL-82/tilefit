@@ -9,7 +9,11 @@ ENV NEURON_PLATFORM_TARGET_OVERRIDE=trn2 \
 COPY requirements.txt ${LAMBDA_TASK_ROOT}/
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY kernel.py handler.py test_kernel.py record_results.py ${LAMBDA_TASK_ROOT}/
+# Build the fixed inputs and the NumPy reference now, so no request pays for it.
+COPY kernel.py ${LAMBDA_TASK_ROOT}/
+RUN python -c "import kernel; kernel.write_reference()"
+
+COPY handler.py test_kernel.py record_results.py ${LAMBDA_TASK_ROOT}/
 
 # The base image's entrypoint runs the Lambda runtime and calls this handler.
 CMD ["handler.lambda_handler"]

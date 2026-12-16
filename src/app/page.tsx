@@ -73,7 +73,7 @@ function ShareLink({ bm, bn }: { bm: BlockM; bn: BlockN }) {
       <button
         type="button"
         onClick={copy}
-        className="cursor-pointer rounded-md border border-line bg-panel px-3 py-2 text-sm font-semibold hover:border-muted"
+        className="min-h-11 cursor-pointer rounded-md border border-line bg-panel px-3 py-2 text-sm font-semibold hover:border-muted"
       >
         Copy share link
       </button>
@@ -126,13 +126,16 @@ export default function Home() {
   const style = VERDICT_STYLE[result.verdict];
 
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:py-12">
+    <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:py-12 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-lhs">
       <header>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h1 className="font-mono text-3xl font-bold tracking-tight">
             TileFit
           </h1>
-          <Link href="/how-it-works" className="text-sm underline">
+          <Link
+            href="/how-it-works"
+            className="inline-flex min-h-11 items-center text-sm underline"
+          >
             How it works
           </Link>
         </div>
@@ -206,7 +209,10 @@ export default function Home() {
       <Compare current={{ bm, bn }} />
 
       <footer className="pt-2 text-sm text-muted">
-        <Link href="/how-it-works" className="underline">
+        <Link
+          href="/how-it-works"
+          className="inline-flex min-h-11 items-center underline"
+        >
           Formulas, assumptions and limits
         </Link>
       </footer>

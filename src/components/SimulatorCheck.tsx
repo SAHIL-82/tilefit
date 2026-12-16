@@ -8,10 +8,19 @@ import { SBUF_LIMIT_KIB, type BlockM, type BlockN } from "@/lib/estimate";
 
 const RECORDED = recorded.results as SimulatorResult[];
 
+/** Why the recorded result is shown in place of a live one. */
+type Reason = "offline" | "timeout" | "unavailable";
+
+const REASON_TEXT: Record<Reason, string> = {
+  offline: "You appear to be offline, so the live simulator was not reached.",
+  timeout: "The live simulator took too long to answer.",
+  unavailable: "The live simulator is unavailable or took too long to answer.",
+};
+
 type Check =
   | { status: "loading" }
-  | { status: "done"; result: SimulatorResult }
-  | { status: "error" };
+  | { status: "done"; result: SimulatorResult; reason?: Reason }
+  | { status: "error"; reason: Reason };
 
 /** Live result from /api/check, or the recorded one if that fails. */
 async function runCheck(bm: BlockM, bn: BlockN): Promise<Check> {
@@ -22,12 +31,26 @@ async function runCheck(bm: BlockM, bn: BlockN): Promise<Check> {
       body: JSON.stringify({ bm, bn }),
       signal: AbortSignal.timeout(60_000),
     });
-    if (!response.ok) throw new Error(`status ${response.status}`);
-    return { status: "done", result: await response.json() };
-  } catch {
-    const result = RECORDED.find((r) => r.bm === bm && r.bn === bn);
-    return result ? { status: "done", result } : { status: "error" };
+    if (response.status === 504) return fallBack(bm, bn, "timeout");
+    if (!response.ok) return fallBack(bm, bn, "unavailable");
+
+    const result: SimulatorResult = await response.json();
+    if (result.bm !== bm || result.bn !== bn) {
+      return fallBack(bm, bn, "unavailable");
+    }
+    return { status: "done", result };
+  } catch (error) {
+    if (!navigator.onLine) return fallBack(bm, bn, "offline");
+    const timedOut = error instanceof Error && error.name === "TimeoutError";
+    return fallBack(bm, bn, timedOut ? "timeout" : "unavailable");
   }
+}
+
+function fallBack(bm: BlockM, bn: BlockN, reason: Reason): Check {
+  const result = RECORDED.find((r) => r.bm === bm && r.bn === bn);
+  return result
+    ? { status: "done", result, reason }
+    : { status: "error", reason };
 }
 
 function Outcome({
@@ -54,7 +77,13 @@ function Outcome({
   );
 }
 
-function Result({ result }: { result: SimulatorResult }) {
+function Result({
+  result,
+  reason,
+}: {
+  result: SimulatorResult;
+  reason?: Reason;
+}) {
   const live = result.source === "live";
   const passed = result.simulator === "passed";
   const simulatorText = !passed
@@ -72,12 +101,17 @@ function Result({ result }: { result: SimulatorResult }) {
       >
         {live
           ? "Live result from AWS Lambda"
-          : `Recorded simulator result (dated ${result.recorded_at})`}
+          : "Recorded simulator result "}
+        {!live && (
+          <span className="whitespace-nowrap">
+            (dated {result.recorded_at})
+          </span>
+        )}
       </p>
       {!live && (
         <p className="mt-1 text-sm text-muted">
-          The live simulator is unavailable. This is a saved run of the same
-          check, made in a local x86_64 container.
+          {REASON_TEXT[reason ?? "unavailable"]} This is a saved run of the same
+          check, made in a local x86_64 container. Run again to retry.
         </p>
       )}
 
@@ -86,8 +120,10 @@ function Result({ result }: { result: SimulatorResult }) {
           {simulatorText}
         </Outcome>
         <Outcome label="On-chip fit" good={result.fits_on_chip}>
-          {result.fits_on_chip ? "Fits" : "Does not fit"} ({result.sbuf_kib} KiB
-          / {SBUF_LIMIT_KIB} KiB)
+          {result.fits_on_chip ? "Fits" : "Does not fit"}{" "}
+          <span className="whitespace-nowrap">
+            ({result.sbuf_kib} KiB / {SBUF_LIMIT_KIB} KiB)
+          </span>
         </Outcome>
       </div>
 
@@ -133,7 +169,7 @@ export function SimulatorCheck({ bm, bn }: { bm: BlockM; bn: BlockN }) {
         type="button"
         onClick={run}
         disabled={loading}
-        className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-page disabled:cursor-wait disabled:opacity-70"
+        className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md bg-ink px-4 py-2 text-sm font-semibold text-page disabled:cursor-wait disabled:opacity-70"
       >
         {loading && (
           <span
@@ -153,10 +189,13 @@ export function SimulatorCheck({ bm, bn }: { bm: BlockM; bn: BlockN }) {
             Waiting for the simulator. This can take up to a minute.
           </p>
         )}
-        {check?.status === "done" && <Result result={check.result} />}
+        {check?.status === "done" && (
+          <Result result={check.result} reason={check.reason} />
+        )}
         {check?.status === "error" && (
           <p className="mt-3 text-sm font-semibold">
-            The check failed and there is no recorded result for this setting.
+            {REASON_TEXT[check.reason]} There is no recorded result for this
+            setting.
           </p>
         )}
       </div>

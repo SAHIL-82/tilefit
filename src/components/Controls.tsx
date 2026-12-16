@@ -54,7 +54,7 @@ function StopSlider<T extends number>({
           value={stops.indexOf(value)}
           aria-valuetext={String(value)}
           onChange={(event) => onChange(stops[Number(event.target.value)])}
-          className="mt-2 h-8 w-full cursor-pointer accent-ink"
+          className="h-11 w-full cursor-pointer accent-ink"
         />
         <div aria-hidden className="relative h-4 font-mono text-xs text-muted">
           {stops.map((stop, index) => {
@@ -94,7 +94,7 @@ export function Controls({ bm, bn, onChange }: ControlsProps) {
               type="button"
               aria-pressed={active}
               onClick={() => onChange(preset.bm, preset.bn)}
-              className={`cursor-pointer rounded-md border px-3 py-2 text-left text-sm font-semibold transition-colors ${
+              className={`min-h-11 cursor-pointer rounded-md border px-3 py-2 text-left text-sm font-semibold transition-colors ${
                 active
                   ? "border-ink bg-ink text-page"
                   : "border-line hover:border-muted"

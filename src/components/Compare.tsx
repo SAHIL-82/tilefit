@@ -39,7 +39,7 @@ function Select<T extends number>({
         aria-label={label}
         value={value}
         onChange={(event) => onChange(Number(event.target.value) as T)}
-        className="w-24 rounded border border-line bg-page px-2 py-1"
+        className="min-h-11 w-24 rounded border border-line bg-page px-2"
       >
         {options.map((option) => (
           <option key={option} value={option}>
@@ -82,7 +82,7 @@ function Side({
       <button
         type="button"
         onClick={() => onChange(current)}
-        className="w-full cursor-pointer rounded-md border border-line px-2 py-1.5 text-xs font-semibold hover:border-muted"
+        className="min-h-11 w-full cursor-pointer rounded-md border border-line px-2 py-1.5 text-xs font-semibold hover:border-muted"
       >
         Load slider setting into {name}
       </button>
@@ -112,7 +112,7 @@ export function Compare({ current }: { current: Setting }) {
       label: "Verdict",
       show: (r) => (
         <span
-          className={`inline-block rounded px-1.5 py-0.5 text-xs font-bold sm:text-sm ${VERDICT_STYLE[r.verdict].badge}`}
+          className={`inline-block rounded px-1 py-0.5 font-sans text-xs font-bold whitespace-nowrap sm:px-1.5 sm:text-sm ${VERDICT_STYLE[r.verdict].badge}`}
         >
           <span aria-hidden>{VERDICT_STYLE[r.verdict].icon} </span>
           {r.verdict}
@@ -127,8 +127,14 @@ export function Compare({ current }: { current: Setting }) {
     },
     {
       label: "On-chip memory",
-      show: (r) =>
-        `${r.sbufKiB} KiB (${Math.round(r.sbufPct)}% of ${SBUF_LIMIT_KIB})`,
+      show: (r) => (
+        <>
+          {r.sbufKiB} KiB
+          <span className="block text-xs font-normal text-muted">
+            {Math.round(r.sbufPct)}% of {SBUF_LIMIT_KIB}
+          </span>
+        </>
+      ),
     },
   ];
 
@@ -145,6 +151,12 @@ export function Compare({ current }: { current: Setting }) {
       </div>
 
       <table className="mt-4 w-full table-fixed text-left">
+        {/* A fixed table ignores cell widths under a hidden head, so set them here. */}
+        <colgroup>
+          <col className="w-[22%] sm:w-1/4" />
+          <col />
+          <col />
+        </colgroup>
         <thead className="sr-only">
           <tr>
             <th scope="col">Measure</th>
@@ -157,12 +169,12 @@ export function Compare({ current }: { current: Setting }) {
             <tr key={row.label} className="border-t border-line align-top">
               <th
                 scope="row"
-                className="w-1/4 py-2 pr-2 text-sm font-normal text-muted"
+                className="py-2 pr-1 text-xs font-normal text-muted sm:text-sm"
               >
                 {row.label}
               </th>
               {results.map((result, side) => (
-                <td key={side} className="py-2 pr-2 font-mono text-sm font-semibold sm:text-base">
+                <td key={side} className="py-2 pr-1 font-mono text-sm font-semibold sm:text-base">
                   {row.show(result)}
                 </td>
               ))}

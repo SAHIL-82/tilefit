@@ -12,9 +12,17 @@ SBUF footprint per partition matches the formula in CLAUDE.md:
 nki.simulate does not check SBUF/PSUM capacity, so a block that cannot fit on
 a real chip still runs. TileFit's estimate.ts is what reports fit.
 """
+from pathlib import Path
+
+import ml_dtypes
 import nki
 import nki.isa as nisa
 import nki.language as nl
+import numpy as np
+
+# The one problem TileFit checks, and the seed for its inputs.
+M, K, N = 2048, 2048, 4096
+SEED = 0
 
 TILE_M = 128  # nl.tile_size.gemm_stationary_fmax
 TILE_K = 128  # nl.tile_size.pmax
@@ -74,3 +82,30 @@ def blocked_matmul(lhsT, rhs, B_M=1024, B_N=2048):
                 nisa.dma_copy(dst=result[r0:r0 + TILE_M, n * B_N:(n + 1) * B_N],
                               src=out_rows[bm])
     return result
+
+
+def write_reference(directory=Path(__file__).parent):
+    """Save the fixed inputs and their float32 NumPy product.
+
+    The Dockerfile runs this once, so no request has to repeat the product.
+    """
+    rng = np.random.default_rng(SEED)
+    lhsT = rng.standard_normal((K, M)).astype(ml_dtypes.bfloat16)
+    rhs = rng.standard_normal((K, N)).astype(ml_dtypes.bfloat16)
+    # .npy cannot store bfloat16, so the inputs are saved as their raw bits.
+    np.save(directory / "lhsT.npy", lhsT.view(np.uint16))
+    np.save(directory / "rhs.npy", rhs.view(np.uint16))
+    np.save(directory / "expected.npy",
+            lhsT.astype(np.float32).T @ rhs.astype(np.float32))
+
+
+def load_reference(directory=Path(__file__).parent):
+    """Return (lhsT, rhs, expected) as written above, marked read-only."""
+    arrays = (
+        np.load(directory / "lhsT.npy").view(ml_dtypes.bfloat16),
+        np.load(directory / "rhs.npy").view(ml_dtypes.bfloat16),
+        np.load(directory / "expected.npy"),
+    )
+    for array in arrays:
+        array.setflags(write=False)
+    return arrays

@@ -33,7 +33,7 @@ function Formula({ name, children }: { name: string; children: string }) {
   return (
     <div>
       <h3 className="font-semibold">{name}</h3>
-      <pre className="mt-1 overflow-x-auto rounded-md bg-page p-3 font-mono text-xs sm:text-sm">
+      <pre className="mt-1 rounded-md bg-page p-3 font-mono text-xs break-words whitespace-pre-wrap sm:text-sm">
         {children}
       </pre>
     </div>
@@ -42,9 +42,12 @@ function Formula({ name, children }: { name: string; children: string }) {
 
 export default function HowItWorks() {
   return (
-    <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:py-12">
+    <main className="mx-auto w-full max-w-3xl space-y-4 px-4 py-8 sm:py-12 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-lhs">
       <header>
-        <Link href="/" className="text-sm underline">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center text-sm underline"
+        >
           ← Back to TileFit
         </Link>
         <h1 className="mt-3 font-mono text-3xl font-bold tracking-tight">
@@ -145,8 +148,8 @@ time     = max(transfer, compute)`}
           <li>The Tensor Engine runs at its peak rate.</li>
         </ul>
         <p>
-          Real hardware does worse than all four, which is why these are
-          best-case numbers.
+          These are ideal conditions that real hardware should not be expected
+          to meet, which is why the numbers are best-case.
         </p>
       </Section>
 
@@ -185,7 +188,10 @@ time     = max(transfer, compute)`}
       </Section>
 
       <p>
-        <Link href="/" className="text-sm underline">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center text-sm underline"
+        >
           ← Back to TileFit
         </Link>
       </p>
