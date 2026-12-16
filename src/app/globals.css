@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* Dark lab theme. */
+@theme {
+  --color-page: #0a0e13;
+  --color-panel: #11161d;
+  --color-line: #2a3444;
+  --color-ink: #eef2f7;
+  --color-muted: #9aa7b8;
+
+  /* Memory blocks. */
+  --color-lhs: #338ced;
+  --color-rhs: #00a888;
+  --color-out: #9887ef;
+
+  /* Timeline. */
+  --color-transfer: #e24d8b;
+  --color-compute: #9aa7b8;
+
+  /* Verdicts only. */
+  --color-good: #0aac23;
+  --color-warning: #fbb315;
+  --color-serious: #f18a59;
+  --color-critical: #dc3c3d;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+}
+
+/* Space that does not exist on the chip. */
+@utility hatch-off {
+  background-image: repeating-linear-gradient(
+    45deg,
+    transparent 0 5px,
+    var(--color-line) 5px 7px
+  );
+}
+
+/* Memory needed beyond the limit. Lets the blocks underneath show through. */
+@utility hatch-over {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 4px,
+    var(--color-critical) 4px 7px
+  );
+}
